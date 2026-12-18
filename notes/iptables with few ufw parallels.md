@@ -8,7 +8,7 @@ ufw allow {port}
 ```
 iptables -A input -p tcp --dport {port} -j accept 
 ```
-**or** *allowing from specific ip*
+**or** allowing from *specific* ip address
 ```
 iptables -A input -p tcp -s {ip} --dport {port} -j accept
 ```
@@ -34,7 +34,7 @@ iptables -L -n -v --line-numbers && iptables -L -t nat -n --line-numbers
 ```
 ### Managing default traffic behaviour
 
-***types:INPUT, OUTPUT, FORWARD, PREROUTING, POSTROUTING
+**types:INPUT, OUTPUT, FORWARD, PREROUTING, POSTROUTING
 action: DROP, ACCEPT, QUEUE, RETURN
 
 ```
@@ -42,30 +42,36 @@ iptables -P {type} {action}
 ```
 # Recommended defaults
 
-*by default drop every packet that isn't allowed*
+by default drop every packet that isn't allowed
 ```
 iptables -P INPUT DROP
 ```
-*by default allow traffic to go out to world*
+by default allow traffic to go out to world
 ```
 iptables -P OUTPUT ACCEPT
 ```
-*by default disallow forwarding packets*
+by default disallow forwarding packets
 ```
 iptables -P FORWARD DROP
 ```
 
-*allow localhost*
+allow localhost
 ```
 iptables -A INPUT -i lo -j ACCEPT
 ```
 
-*hard to explain in shortcut, but essentially allows incoming (INPUT) packets that belong to already-established or related connections. for example allows return/ongoing traffic for an https connection AFTER i allowed port 443 in firewall rules*
+allows incoming packets that belong to already existing **(ESTABLISHED)** or related **(RELATED)** connections 
+
+*for eg.* my linux server sends dns request,
+it can leave just fine by default output rule which would be accept
+so it leaves just fine, but it wouldnt be able to return through our input if we dont specify in input that it can return
+BUT! since we have this rule then our machine recognizes that returning dns packet by using **conntrack (connection tracking)** mechanism which tracks active connections and remembers its state and NAT translation
+so conntrack remembers that original dns request sent by us and recognizes the incoming response as part of that connection that we sent earlier, so as it was recognized as **ESTABLISHED** connection it could go to our server without needing to explicitly allow port 53 on input
 ```
 iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 ```
 
-*same logic for packets that are meant to be forwarded*
+same logic for packets that are meant to be forwarded
 
 ```
 iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
@@ -90,7 +96,7 @@ iptables -t nat -A POSTROUTING -p {protocol type} -d {ipaddress} --dport {port} 
 iptables -A FORWARD -p {protocol type} -d {ipaddress} --dport {port} -j ACCEPT
 ```
 
-**heres a proper example how would i set port forwarding to hmm i dunno port 2137 on tcp that comes from 192.168.100.100**
+**heres a proper example how would i set port forwarding to port 2137 on tcp that comes from 192.168.100.100**
 ```
 iptables -t nat -A prerouting -p tcp --dport 2137 -j DNAT --to-destination 192.168.100.100:2137
 
@@ -99,6 +105,25 @@ iptables -t nat -A postrouting -p tcp -d 192.168.100.100 --dport 2137 -j MASQUER
 iptables -A FORWARD -p tcp -d 192.168.100.100 --dport 2137 -j ACCEPT
 ```
 that should be all and port forwarding should successfully work with this configuration and previous defaults!!
+
+
+## how does it work in practice
+
+we must take some variables here to show good example, we are gonna assume that
+
+router has DMZ enabled and set to *forwarding server* ip address
+
+our *forwarding server* ip: 192.167.0.50
+
+our second server ip with service open on port 6000 for eg. minecraft server is: 192.167.0.100
+
+iptables conntrack rule for forwarding set to
+`iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+so our minecraft server could send response to already made or related connections allowed earlier
+
+dokoncze to jutro pierdole
+
+
 
 
 #### *little side note to for these 3 commands to properly understand what they do*
