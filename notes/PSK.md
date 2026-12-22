@@ -1,7 +1,7 @@
 
 ## self learned
 
-- [[iptables with few ufw parallels]]
+- [[iptables]]
 
 - [[cipsko packet tracer zgapka aka notatka]]
 
